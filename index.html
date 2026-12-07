@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Datos para la solicitud</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f3f5);
+    --txt: var(--tg-theme-text-color, #111111);
+    --hint: var(--tg-theme-hint-color, #8a8f98);
+    --acc: var(--tg-theme-button-color, #2b7de9);
+    --acc-txt: var(--tg-theme-button-text-color, #ffffff);
+    --err: #d93838;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg2); color: var(--txt);
+         font: 16px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 12px 12px 96px; }
+  h1 { font-size: 20px; margin: 8px 4px 4px; }
+  .sub { color: var(--hint); font-size: 14px; margin: 0 4px 12px; }
+  section { background: var(--bg); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--acc); margin: 0 0 10px; }
+  .nota { color: var(--hint); font-size: 13px; margin: -4px 0 10px; }
+  label { display: block; font-size: 14px; color: var(--hint); margin: 10px 0 4px; }
+  input, select { width: 100%; padding: 11px 12px; font-size: 16px; color: var(--txt);
+                  background: var(--bg2); border: 1px solid transparent; border-radius: 10px; }
+  input:focus, select:focus { outline: none; border-color: var(--acc); }
+  input.mal, select.mal { border-color: var(--err); }
+  .err { color: var(--err); font-size: 13px; margin-top: 4px; min-height: 0; }
+  .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opciones { display: flex; gap: 8px; }
+  .opciones label { flex: 1; margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+                    padding: 11px; border-radius: 10px; background: var(--bg2); color: var(--txt); cursor: pointer; }
+  .opciones input { width: auto; }
+  .interruptor { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                 font-size: 16px; color: var(--txt); margin: 0; cursor: pointer; }
+  .interruptor input { width: 22px; height: 22px; }
+  .oculto { display: none; }
+  .benef { border-top: 1px solid var(--bg2); padding-top: 10px; margin-top: 10px; }
+  .benef-cab { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  button.sec { width: 100%; margin-top: 12px; padding: 12px; font-size: 15px; border: 1px dashed var(--acc);
+               background: transparent; color: var(--acc); border-radius: 10px; cursor: pointer; }
+  button.quitar { border: none; background: none; color: var(--err); font-size: 14px; cursor: pointer; }
+  #suma { font-size: 14px; margin-top: 10px; }
+  #enviar { position: fixed; left: 12px; right: 12px; bottom: 12px; max-width: 536px; margin: 0 auto;
+            padding: 14px; font-size: 17px; font-weight: 600; border: none; border-radius: 12px;
+            background: var(--acc); color: var(--acc-txt); cursor: pointer; }
+  #fueraDeTelegram { background: #fff3cd; color: #6b5200; padding: 12px; border-radius: 10px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Datos para la solicitud</h1>
+  <p class="sub">Llena lo que tengas. Después manda la INE, el tarjetón y la carta como siempre.</p>
+  <div id="fueraDeTelegram" class="oculto">Abre este formulario desde el botón <b>📝 Llenar datos</b> del chat del bot; fuera de Telegram no se puede enviar.</div>
+
+  <section>
+    <h2>Datos generales</h2>
+    <label for="folio">Folio del ejecutivo</label>
+    <select id="folio">
+      <option value="">— Elige el folio —</option>
+      <optgroup label="IMSS Activos">
+        <option value="N0066396">N0066396 · IMSS Activos Sinaloa</option>
+        <option value="N0066393">N0066393 · IMSS Activos BCS</option>
+        <option value="N0078334">N0078334 · IMSS Activos BC</option>
+        <option value="N0096500">N0096500 · IMSS Activos BC</option>
+        <option value="N0006167">N0006167 · IMSS Activos Nayarit</option>
+        <option value="N0091679">N0091679 · IMSS Activos Sonora</option>
+        <option value="N0083701">N0083701 · IMSS Activos Jalisco</option>
+        <option value="N0078691">N0078691 · IMSS Activos Guerrero</option>
+        <option value="N0090626">N0090626 · IMSS Activos Guanajuato</option>
+        <option value="N0077582">N0077582 · IMSS Activos 4 Sureste D.F.</option>
+        <option value="N0082148">N0082148 · IMSS Activos E.M. Poniente</option>
+      </optgroup>
+      <optgroup label="IMSS Jubilados">
+        <option value="N0066399">N0066399 · IMSS Jubilados Sinaloa</option>
+        <option value="N0066389">N0066389 · IMSS Jubilados BCS</option>
+        <option value="N0080359">N0080359 · IMSS Jubilados Nayarit</option>
+      </optgroup>
+      <optgroup label="IMSS Estatuto A / Mandos / Bienestar">
+        <option value="N0066400">N0066400 · IMSS Estatuto A Sinaloa</option>
+        <option value="N0066398">N0066398 · IMSS Estatuto A BCS</option>
+        <option value="N0066397">N0066397 · IMSS Mandos Superiores</option>
+        <option value="N0077685">N0077685 · IMSS Mandos Superiores BCS</option>
+        <option value="N0099647">N0099647 · IMSS Bienestar</option>
+      </optgroup>
+      <optgroup label="Banco">
+        <option value="N0077320">N0077320 · IMSS Banco</option>
+        <option value="N0078861">N0078861 · Campaña Familiares y Empresarial Sinaloa (banco)</option>
+      </optgroup>
+      <optgroup label="Otros">
+        <option value="N0066391">N0066391 · SEMS (SEP Media Superior)</option>
+      </optgroup>
+    </select>
+    <div class="err" data-para="folio"></div>
+
+    <label>¿El asegurado ha fumado en los últimos 12 meses?</label>
+    <div class="opciones" id="fuma">
+      <label><input type="radio" name="fuma" value="no"> No</label>
+      <label><input type="radio" name="fuma" value="si"> Sí</label>
+    </div>
+    <div class="err" data-para="fuma"></div>
+
+    <div class="fila">
+      <div>
+        <label for="exc">Prima excedente (ahorro)</label>
+        <input id="exc" inputmode="decimal" placeholder="0 si no tiene">
+        <div class="err" data-para="exc"></div>
+      </div>
+      <div>
+        <label for="excPer">Periodo</label>
+        <select id="excPer">
+          <option value="quincenal">Quincenal</option>
+          <option value="mensual">Mensual</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Contratante</h2>
+    <p class="nota">Quien paga. Nombre, RFC y ocupación salen de la INE y el tarjetón.</p>
+    <label for="cTel">Teléfono (10 dígitos)</label>
+    <input id="cTel" inputmode="numeric" maxlength="10">
+    <div class="err" data-para="cTel"></div>
+    <label for="cCorreo">Correo</label>
+    <input id="cCorreo" type="email" autocapitalize="off">
+    <div class="err" data-para="cCorreo"></div>
+  </section>
+
+  <section>
+    <h2>Solicitante</h2>
+    <p class="nota">Llénalo solo si quien se asegura es <b>otra persona</b>. Si lo dejas vacío, el bot entiende que es el mismo contratante.</p>
+    <label for="sTel">Teléfono (10 dígitos)</label>
+    <input id="sTel" inputmode="numeric" maxlength="10">
+    <div class="err" data-para="sTel"></div>
+    <label for="sCorreo">Correo</label>
+    <input id="sCorreo" type="email" autocapitalize="off">
+    <div class="err" data-para="sCorreo"></div>
+    <label for="sRfc">RFC (13 caracteres)</label>
+    <input id="sRfc" maxlength="13" autocapitalize="characters">
+    <div class="err" data-para="sRfc"></div>
+    <label for="sOcup">Ocupación</label>
+    <input id="sOcup">
+    <div class="err" data-para="sOcup"></div>
+  </section>
+
+  <section>
+    <label class="interruptor"><span><b>El solicitante es menor de edad</b></span><input type="checkbox" id="esMenor"></label>
+    <div id="menor" class="oculto">
+      <label for="mNombres">Nombre(s)</label>
+      <input id="mNombres" autocapitalize="characters">
+      <div class="err" data-para="mNombres"></div>
+      <div class="fila">
+        <div><label for="mAp1">Primer apellido</label><input id="mAp1" autocapitalize="characters"><div class="err" data-para="mAp1"></div></div>
+        <div><label for="mAp2">Segundo apellido</label><input id="mAp2" autocapitalize="characters"></div>
+      </div>
+      <label for="mFnac">Fecha de nacimiento</label>
+      <input id="mFnac" type="date">
+      <div class="err" data-para="mFnac"></div>
+      <label for="mEdo">Estado de nacimiento</label>
+      <select id="mEdo"></select>
+      <div class="err" data-para="mEdo"></div>
+      <div class="fila">
+        <div>
+          <label for="mTid">Identificación</label>
+          <select id="mTid">
+            <option value="">Ninguna</option>
+            <option value="pasaporte">Pasaporte</option>
+            <option value="credencial_escolar_sep">Credencial escolar SEP</option>
+          </select>
+        </div>
+        <div><label for="mNid">Número</label><input id="mNid"><div class="err" data-para="mNid"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Beneficiarios</h2>
+    <div id="beneficiarios"></div>
+    <button type="button" class="sec" id="agregarBenef">+ Agregar beneficiario</button>
+    <div id="suma"></div>
+  </section>
+
+  <section>
+    <label class="interruptor"><span><b>Pago bancario</b> (sin carta de instrucción)</span><input type="checkbox" id="esBanco"></label>
+    <div id="banco" class="oculto">
+      <label>Cuenta</label>
+      <div class="opciones">
+        <label><input type="radio" name="tipoCuenta" value="clabe" checked> CLABE</label>
+        <label><input type="radio" name="tipoCuenta" value="debito"> Débito</label>
+        <label><input type="radio" name="tipoCuenta" value="credito"> Crédito</label>
+      </div>
+      <div id="conClabe">
+        <label for="bClabe">CLABE (18 dígitos)</label>
+        <input id="bClabe" inputmode="numeric" maxlength="18">
+        <div class="err" data-para="bClabe"></div>
+      </div>
+      <div id="conTarjeta" class="oculto fila">
+        <div><label for="bTarjeta">Número de tarjeta</label><input id="bTarjeta" inputmode="numeric" maxlength="16"><div class="err" data-para="bTarjeta"></div></div>
+        <div><label for="bVig">Vigencia (MM/AA)</label><input id="bVig" inputmode="numeric" maxlength="5" placeholder="08/29"><div class="err" data-para="bVig"></div></div>
+      </div>
+      <label for="bBanco">Banco</label>
+      <input id="bBanco">
+      <div class="err" data-para="bBanco"></div>
+      <div class="fila">
+        <div><label for="bFini">Inicio del descuento</label><input id="bFini" type="date"><div class="err" data-para="bFini"></div></div>
+        <div>
+          <label for="bPer">Se cobra</label>
+          <select id="bPer"><option value="quincenal">Quincenal</option><option value="mensual">Mensual</option></select>
+        </div>
+      </div>
+      <div class="fila">
+        <div>
+          <label for="bPlan">Plan</label>
+          <select id="bPlan"><option value="">—</option><option>Integral</option><option>Esencial</option><option>Salud</option><option>Accidentes</option></select>
+          <div class="err" data-para="bPlan"></div>
+        </div>
+        <div><label for="bSuma">Suma asegurada</label><input id="bSuma" inputmode="numeric"><div class="err" data-para="bSuma"></div></div>
+      </div>
+      <label for="bPrima">Prima anual total</label>
+      <input id="bPrima" inputmode="decimal">
+      <div class="err" data-para="bPrima"></div>
+      <p class="nota" style="margin-top:12px">Solo si el cliente no tiene tarjetón:</p>
+      <div class="fila">
+        <div><label for="bRfc">RFC del contratante</label><input id="bRfc" maxlength="13" autocapitalize="characters"><div class="err" data-para="bRfc"></div></div>
+        <div><label for="bOcup">Ocupación del contratante</label><input id="bOcup"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<button type="button" id="enviar">Enviar datos al bot</button>
+
+<template id="tplBenef">
+  <div class="benef">
+    <div class="benef-cab"><span class="titulo"></span><button type="button" class="quitar">Quitar</button></div>
+    <label>Nombre(s)</label><input class="bn" autocapitalize="characters">
+    <div class="fila">
+      <div><label>Primer apellido</label><input class="ba1" autocapitalize="characters"></div>
+      <div><label>Segundo apellido</label><input class="ba2" autocapitalize="characters"></div>
+    </div>
+    <div class="fila">
+      <div><label>Fecha de nacimiento</label><input class="bf" type="date"></div>
+      <div><label>Porcentaje</label><input class="bp" inputmode="numeric" placeholder="%"></div>
+    </div>
+    <label>Parentesco</label>
+    <select class="bpar"></select>
+    <div class="err"></div>
+  </div>
+</template>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const enTelegram = !!(tg && tg.initData);
+if (!enTelegram) document.getElementById('fueraDeTelegram').classList.remove('oculto');
+
+const $ = id => document.getElementById(id);
+const val = id => $(id).value.trim();
+const ESTADOS = ['AGUASCALIENTES','BAJA CALIFORNIA','BAJA CALIFORNIA SUR','CAMPECHE','CHIAPAS','CHIHUAHUA',
+  'CIUDAD DE MEXICO','COAHUILA','COLIMA','DURANGO','GUANAJUATO','GUERRERO','HIDALGO','JALISCO','MEXICO',
+  'MICHOACAN','MORELOS','NAYARIT','NUEVO LEON','OAXACA','PUEBLA','QUERETARO','QUINTANA ROO','SAN LUIS POTOSI',
+  'SINALOA','SONORA','TABASCO','TAMAULIPAS','TLAXCALA','VERACRUZ','YUCATAN','ZACATECAS','NACIDO EN EL EXTRANJERO'];
+const PARENTESCOS = ['Esposo','Esposa','Concubino','Concubina','Hijo','Hija','Padre','Madre','Hermano','Hermana',
+  'Abuelo','Abuela','Nieto','Nieta','Tio','Tia','Sobrino','Sobrina','Primo','Prima','Dependiente','Otro'];
+
+$('mEdo').innerHTML = '<option value="">— Elige —</option>' + ESTADOS.map(e => `<option>${e}</option>`).join('');
+$('esMenor').onchange = e => $('menor').classList.toggle('oculto', !e.target.checked);
+$('esBanco').onchange = e => $('banco').classList.toggle('oculto', !e.target.checked);
+document.querySelectorAll('input[name=tipoCuenta]').forEach(r => r.onchange = () => {
+  const clabe = document.querySelector('input[name=tipoCuenta]:checked').value === 'clabe';
+  $('conClabe').classList.toggle('oculto', !clabe);
+  $('conTarjeta').classList.toggle('oculto', clabe);
+});
+
+function renumerar() {
+  const items = [...document.querySelectorAll('#beneficiarios .benef')];
+  items.forEach((b, i) => b.querySelector('.titulo').textContent = `Beneficiario ${i + 1}`);
+  $('agregarBenef').classList.toggle('oculto', items.length >= 5);
+  actualizarSuma();
+}
+function actualizarSuma() {
+  const total = [...document.querySelectorAll('#beneficiarios .bp')].reduce((s, i) => s + (parseFloat(i.value) || 0), 0);
+  $('suma').textContent = `Suma de porcentajes: ${total}%` + (total === 100 ? ' ✓' : ' (debe dar 100%)');
+  $('suma').style.color = total === 100 ? 'var(--hint)' : 'var(--err)';
+}
+function agregarBenef() {
+  const nodo = $('tplBenef').content.firstElementChild.cloneNode(true);
+  nodo.querySelector('.bpar').innerHTML = '<option value="">— Elige —</option>' + PARENTESCOS.map(p => `<option>${p}</option>`).join('');
+  nodo.querySelector('.quitar').onclick = () => { nodo.remove(); renumerar(); };
+  nodo.querySelector('.bp').oninput = actualizarSuma;
+  $('beneficiarios').appendChild(nodo);
+  renumerar();
+}
+$('agregarBenef').onclick = agregarBenef;
+agregarBenef();
+
+const fecha = v => { if (!v) return ''; const [a, m, d] = v.split('-'); return `${d}/${m}/${a}`; };
+const soloDig = s => s.replace(/\D/g, '');
+const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RE_RFC = /^[A-ZÑ&]{4}\d{6}[A-Z0-9]{3}$/;
+
+function validar() {
+  document.querySelectorAll('.err').forEach(e => e.textContent = '');
+  document.querySelectorAll('.mal').forEach(e => e.classList.remove('mal'));
+  const errores = [];
+  const marcar = (id, msg) => {
+    errores.push(msg);
+    const campo = $(id); if (campo) campo.classList.add('mal');
+    const caja = document.querySelector(`.err[data-para="${id}"]`); if (caja) caja.textContent = msg;
+  };
+  if (!val('folio')) marcar('folio', 'Elige el folio del ejecutivo.');
+  if (!document.querySelector('input[name=fuma]:checked')) marcar('fuma', 'Indica si fuma.');
+  if (val('exc') === '' || isNaN(parseFloat(val('exc')))) marcar('exc', 'Pon la prima excedente (0 si no tiene).');
+  if (soloDig(val('cTel')).length !== 10) marcar('cTel', 'El teléfono debe tener 10 dígitos.');
+  if (!RE_CORREO.test(val('cCorreo'))) marcar('cCorreo', 'Correo no válido.');
+
+  const solicitanteDistinto = val('sTel') || val('sCorreo');
+  if (solicitanteDistinto) {
+    if (soloDig(val('sTel')).length !== 10) marcar('sTel', 'El teléfono debe tener 10 dígitos.');
+    if (!RE_CORREO.test(val('sCorreo'))) marcar('sCorreo', 'Correo no válido.');
+    if (val('sRfc') && !RE_RFC.test(val('sRfc').toUpperCase())) marcar('sRfc', 'El RFC debe tener 13 caracteres (con homoclave).');
+  }
+  if ($('esMenor').checked) {
+    if (!val('mNombres')) marcar('mNombres', 'Falta el nombre.');
+    if (!val('mAp1')) marcar('mAp1', 'Falta el primer apellido.');
+    if (!val('mFnac')) marcar('mFnac', 'Falta la fecha de nacimiento.');
+    if (!val('mEdo')) marcar('mEdo', 'Falta el estado de nacimiento.');
+    if (val('mTid') && !val('mNid')) marcar('mNid', 'Falta el número de la identificación.');
+  }
+
+  const benefs = [...document.querySelectorAll('#beneficiarios .benef')];
+  let total = 0;
+  benefs.forEach((b, i) => {
+    const q = c => b.querySelector(c).value.trim();
+    const faltan = [];
+    if (!q('.bn')) faltan.push('nombre');
+    if (!q('.ba1')) faltan.push('primer apellido');
+    if (!q('.bf')) faltan.push('fecha de nacimiento');
+    if (!q('.bpar')) faltan.push('parentesco');
+    if (!(parseFloat(q('.bp')) > 0)) faltan.push('porcentaje');
+    total += parseFloat(q('.bp')) || 0;
+    if (faltan.length) {
+      const msg = `Beneficiario ${i + 1}: falta ${faltan.join(', ')}.`;
+      errores.push(msg); b.querySelector('.err').textContent = msg;
+    }
+  });
+  if (!benefs.length) errores.push('Agrega al menos un beneficiario.');
+  else if (total !== 100) errores.push(`Los porcentajes suman ${total}%, deben dar 100%.`);
+
+  if ($('esBanco').checked) {
+    const tipo = document.querySelector('input[name=tipoCuenta]:checked').value;
+    if (tipo === 'clabe' && soloDig(val('bClabe')).length !== 18) marcar('bClabe', 'La CLABE debe tener 18 dígitos.');
+    if (tipo !== 'clabe') {
+      if (soloDig(val('bTarjeta')).length !== 16) marcar('bTarjeta', 'La tarjeta debe tener 16 dígitos.');
+      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(val('bVig'))) marcar('bVig', 'Vigencia en formato MM/AA.');
+    }
+    if (!val('bBanco')) marcar('bBanco', 'Falta el banco.');
+    if (!val('bFini')) marcar('bFini', 'Falta la fecha de inicio.');
+    if (!val('bPlan')) marcar('bPlan', 'Elige el plan.');
+    if (!(parseFloat(soloDig(val('bSuma'))) > 0)) marcar('bSuma', 'Falta la suma asegurada.');
+    if (!(parseFloat(val('bPrima').replace(/[^\d.]/g, '')) > 0)) marcar('bPrima', 'Falta la prima anual.');
+    if (val('bRfc') && !RE_RFC.test(val('bRfc').toUpperCase())) marcar('bRfc', 'El RFC debe tener 13 caracteres (con homoclave).');
+  }
+  return errores;
+}
+
+function armar() {
+  const d = {
+    v: 1,
+    folio: val('folio'),
+    fuma: document.querySelector('input[name=fuma]:checked').value,
+    exc: val('exc'), excPer: val('excPer'),
+    c: { tel: soloDig(val('cTel')), correo: val('cCorreo') },
+    s: { tel: soloDig(val('sTel')), correo: val('sCorreo'), rfc: val('sRfc').toUpperCase(), ocup: val('sOcup') },
+    ben: [...document.querySelectorAll('#beneficiarios .benef')].map(b => {
+      const q = c => b.querySelector(c).value.trim();
+      return { n: q('.bn').toUpperCase(), a1: q('.ba1').toUpperCase(), a2: q('.ba2').toUpperCase(),
+               f: fecha(q('.bf')), p: q('.bpar'), pct: q('.bp') };
+    }),
+  };
+  if ($('esMenor').checked) d.menor = {
+    n: val('mNombres').toUpperCase(), a1: val('mAp1').toUpperCase(), a2: val('mAp2').toUpperCase(),
+    f: fecha(val('mFnac')), edo: val('mEdo'), tid: val('mTid'), nid: val('mNid') };
+  if ($('esBanco').checked) {
+    const tipo = document.querySelector('input[name=tipoCuenta]:checked').value;
+    d.banco = { tipo, clabe: tipo === 'clabe' ? soloDig(val('bClabe')) : '',
+      tarjeta: tipo !== 'clabe' ? soloDig(val('bTarjeta')) : '', vig: tipo !== 'clabe' ? val('bVig') : '',
+      banco: val('bBanco'), fini: fecha(val('bFini')), per: val('bPer'), plan: val('bPlan'),
+      suma: soloDig(val('bSuma')), prima: val('bPrima').replace(/[^\d.]/g, ''),
+      rfc: val('bRfc').toUpperCase(), ocup: val('bOcup') };
+  }
+  return d;
+}
+
+$('enviar').onclick = () => {
+  const errores = validar();
+  if (errores.length) {
+    const msg = 'Revisa estos datos:\n\n• ' + errores.slice(0, 6).join('\n• ');
+    if (tg && tg.showAlert) tg.showAlert(msg); else alert(msg);
+    return;
+  }
+  const datos = JSON.stringify(armar());
+  if (!enTelegram) { alert('Ábrelo desde el botón del chat del bot para poder enviarlo.'); return; }
+  tg.sendData(datos);
+};
+</script>
+</body>
+</html>
