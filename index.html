@@ -48,6 +48,11 @@
   #enviar { position: fixed; left: 12px; right: 12px; bottom: 12px; max-width: 536px; margin: 0 auto;
             padding: 14px; font-size: 17px; font-weight: 600; border: none; border-radius: 12px;
             background: var(--acc); color: var(--acc-txt); cursor: pointer; }
+  .ocup { position: relative; }
+  .ocup-lista { background: var(--bg); border: 1px solid var(--bg2); border-radius: 10px; margin-top: 4px;
+                max-height: 240px; overflow-y: auto; }
+  .ocup-lista div { padding: 10px 12px; border-bottom: 1px solid var(--bg2); cursor: pointer; font-size: 15px; }
+  .ocup-lista div:last-child { border-bottom: none; }
   #fueraDeTelegram { background: #fff3cd; color: #6b5200; padding: 12px; border-radius: 10px; margin-bottom: 12px; }
 </style>
 </head>
@@ -122,13 +127,16 @@
 
   <section>
     <h2>Contratante</h2>
-    <p class="nota">Quien paga. Nombre, RFC y ocupación salen de la INE y el tarjetón.</p>
+    <p class="nota">Quien paga. Nombre y RFC salen de la INE y el tarjetón.</p>
     <label for="cTel">Teléfono (10 dígitos)</label>
     <input id="cTel" inputmode="numeric" maxlength="10">
     <div class="err" data-para="cTel"></div>
     <label for="cCorreo">Correo</label>
     <input id="cCorreo" type="email" autocapitalize="off">
     <div class="err" data-para="cCorreo"></div>
+    <label for="cOcup">Ocupación (catálogo de GNP)</label>
+    <div class="ocup"><input id="cOcup" placeholder="Escribe para buscar…" autocomplete="off"><div class="ocup-lista oculto"></div></div>
+    <div class="err" data-para="cOcup"></div>
   </section>
 
   <section>
@@ -143,8 +151,8 @@
     <label for="sRfc">RFC (13 caracteres)</label>
     <input id="sRfc" maxlength="13" autocapitalize="characters">
     <div class="err" data-para="sRfc"></div>
-    <label for="sOcup">Ocupación</label>
-    <input id="sOcup">
+    <label for="sOcup">Ocupación (catálogo de GNP)</label>
+    <div class="ocup"><input id="sOcup" placeholder="Escribe para buscar…" autocomplete="off"><div class="ocup-lista oculto"></div></div>
     <div class="err" data-para="sOcup"></div>
   </section>
 
@@ -225,11 +233,9 @@
       <label for="bPrima">Prima anual total</label>
       <input id="bPrima" inputmode="decimal">
       <div class="err" data-para="bPrima"></div>
-      <p class="nota" style="margin-top:12px">Solo si el cliente no tiene tarjetón:</p>
-      <div class="fila">
-        <div><label for="bRfc">RFC del contratante</label><input id="bRfc" maxlength="13" autocapitalize="characters"><div class="err" data-para="bRfc"></div></div>
-        <div><label for="bOcup">Ocupación del contratante</label><input id="bOcup"></div>
-      </div>
+      <label for="bRfc">RFC del contratante (solo si no tiene tarjetón)</label>
+      <input id="bRfc" maxlength="13" autocapitalize="characters">
+      <div class="err" data-para="bRfc"></div>
     </div>
   </section>
 </main>
@@ -318,6 +324,8 @@ function validar() {
   if (!document.querySelector('input[name=fuma]:checked')) marcar('fuma', 'Indica si fuma.');
   if (val('exc') === '' || isNaN(parseFloat(val('exc')))) marcar('exc', 'Pon la prima excedente (0 si no tiene).');
   if (soloDig(val('cTel')).length !== 10) marcar('cTel', 'El teléfono debe tener 10 dígitos.');
+  if (val('cOcup') && !OCUPACIONES.includes(val('cOcup'))) marcar('cOcup', 'Elige la ocupación de la lista.');
+  if (val('sOcup') && !OCUPACIONES.includes(val('sOcup'))) marcar('sOcup', 'Elige la ocupación de la lista.');
   if (!RE_CORREO.test(val('cCorreo'))) marcar('cCorreo', 'Correo no válido.');
 
   const solicitanteDistinto = val('sTel') || val('sCorreo');
@@ -377,7 +385,7 @@ function armar() {
     folio: val('folio'),
     fuma: document.querySelector('input[name=fuma]:checked').value,
     exc: val('exc'), excPer: val('excPer'),
-    c: { tel: soloDig(val('cTel')), correo: val('cCorreo') },
+    c: { tel: soloDig(val('cTel')), correo: val('cCorreo'), ocup: val('cOcup') },
     s: { tel: soloDig(val('sTel')), correo: val('sCorreo'), rfc: val('sRfc').toUpperCase(), ocup: val('sOcup') },
     ben: [...document.querySelectorAll('#beneficiarios .benef')].map(b => {
       const q = c => b.querySelector(c).value.trim();
@@ -394,10 +402,84 @@ function armar() {
       tarjeta: tipo !== 'clabe' ? soloDig(val('bTarjeta')) : '', vig: tipo !== 'clabe' ? val('bVig') : '',
       banco: val('bBanco'), fini: fecha(val('bFini')), per: val('bPer'), plan: val('bPlan'),
       suma: soloDig(val('bSuma')), prima: val('bPrima').replace(/[^\d.]/g, ''),
-      rfc: val('bRfc').toUpperCase(), ocup: val('bOcup') };
+      rfc: val('bRfc').toUpperCase() };
   }
   return d;
 }
+
+
+// ---- Ocupaciones del portal (copia de ocupaciones_portal.json del bot; mantener igual) ----
+const OCUPACIONES = ["Abogado", "Actor / Actriz (sin escenas peligrosas)", "Actuario (ámbito judicial)", "Actuario matemático", "Adiestrador (animales domésticos)", "Agente de seguros", "Agente de ventas", "Agente del Ministerio Público", "Agricultor", "Ajustador", "Albañil", "Almacenista", "Alquiler de mobiliario", "Ama de casa", "Animador / presentador", "Árbitros y jueces deportivos", "Arqueólogo", "Arquitecto", "Artes Marciales (profesional)", "Artesano", "Asesor", "Astrónomo", "Atención al cliente", "Auditor", "Automovilista (profesional)", "Autor", "Aviación (empleados en aeropuertos)", "Aviación comercial (empleado en talleres, tripulación y pilotos)", "Aviación particular (empleado en talleres, instructor, tripulación y pilotos)", "Bailarín", "Barquero (embarcación en aguas profundas)", "Barquero (embarcación en aguas tranquilas o poco profundas)", "Barrendero (áreas públicas)", "Béisbol (profesional)", "Bibliotecario", "Biólogo y ciencias naturales", "Bombero", "Boxeador (profesional)", "Brigadista", "Cajero", "Calderero", "Camarógrafo en tierra", "Camarógrafo en vuelo", "Camarógrafo: En zona de conflicto", "Candidato", "Cantante", "Capataz", "Cargador", "Carnicero", "Cartero", "Cerrajero", "Chef / cocinero", "Científico / investigador", "Cobrador", "Comediante", "Comerciante / vendedor (ambulante)", "Comerciante / vendedor (no ambulante)", "Conductor (vehículos blindados, traslado de valores)", "Conductor de camión de bomberos / ambulancia", "Conductor de vehículo ligero", "Conductor de vehículo pesado", "Cónsul", "Contador", "Cosmetóloga", "Costurero / sastre", "Criminólogo", "Detective", "Diplomático", "Diputado", "Diseñador", "Doble de escenas de acción", "Economista", "Editor", "Ejecutivo", "Electricista (no alta tensión)", "Electricista alta tensión", "Embajador", "Empleado de banco", "Empleado de centro nocturno", "Empleado de funeraria", "Empleado de hotel", "Empleado de museo", "Empleado de prisión", "Empleado de restaurante", "Empleado de tienda", "Empleado del campo / rancho", "Empleado en circo", "Empresario", "Encuestador / entrevistador", "Enfermero / auxiliar de enfermería", "Entrenador deportivo", "Escritor", "Escultor", "Estadístico", "Estilista / barbero", "Estudiante", "Farmacéutico", "Fiscal", "Físico", "Fisioterapeuta", "Florista", "Fotógrafo", "Fuerzas armadas (militar)", "Fumigador", "Funcionario público", "Futbolista profesional", "Ganadero", "Geógrafo", "Gobernador", "Guardaespaldas", "Guardia forestal / Guardabosques", "Guía de turista (ciudades)", "Guía de turista (montaña o pesca)", "Herrero", "Ingeniero (excepto trabajo en plataformas petrolíferas)", "Inversionista", "Jardinero", "Jubilado", "Juez", "Laboratorista", "Leñador", "Locutor / comentarista", "Lucha (profesional)", "Magistrado", "Manicurista / pedicurista", "Mantenimiento de plataformas petrolíferas marinas", "Maquillista", "Marina (navegación)", "Masajista", "Matemático", "Matrona", "Mecánico automotríz", "Médico (general y especialista)", "Mensajero / repartidor en motocicleta", "Mercadologo", "Mesero", "Meteorólogo", "Minero", "Ministro", "Modelo", "Músico", "Niñera", "Notario público", "Nutriólogo", "Obrero", "Odontólogo", "Operario de máquina", "Otra", "Panadero", "Paramédico", "Periodista (en zonas de peligro)", "Periodista (en zonas sin peligro)", "Pescador", "Plomero", "Policía", "Presidente de la República", "Presidente de la Suprema Corte de Justicia", "Presidente municipal / alcalde", "Procurador de justicia", "Productor", "Profesor / educador", "Promotor", "Psicólogo", "Psiquiatra", "Publicista", "Químico", "Radiólogo", "Regidor / síndico", "Sacerdote / pastor", "Salvavidas", "Secretario de Estado", "Seguridad (no porta armas)", "Seguridad (porta armas)", "Senador de la República", "Servicios de limpieza e higiene / intendencia (no fumigación ni limpieza de vidrios altos)", "Sin ocupación", "Sociólogo", "Soldador", "Subastador", "Subsecretario de Estado", "Taquilleros y empleados de ventanilla", "Tatuador", "Técnico dental", "Tornero", "Trabajador de la industria del metal", "Trabajador de la industria del vidrio", "Trabajador de madera", "Trabajador en refinerías y plataformas petrolíferas", "Trabajador social", "Trabajo con piedra", "Trabajo con sustancias corrosivas, abrasivas, tóxicas, inflamables o explosivas", "Trabajo en alturas < 15 metros", "Trabajo en alturas > 15 metros", "Trabajo en oficina", "Transportista", "Valet Parking", "Valuador", "Veterinario", "Zapatero", "Zoólogo"];
+const sinAcentos = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+document.querySelectorAll('.ocup').forEach(caja => {
+  const input = caja.querySelector('input'), lista = caja.querySelector('.ocup-lista');
+  const pintar = () => {
+    const q = sinAcentos(input.value.trim());
+    const hits = q ? OCUPACIONES.filter(o => q.split(/\s+/).every(p => sinAcentos(o).includes(p))).slice(0, 12) : [];
+    lista.innerHTML = hits.map(o => `<div>${o}</div>`).join('');
+    lista.classList.toggle('oculto', !hits.length || OCUPACIONES.includes(input.value));
+  };
+  input.addEventListener('input', pintar);
+  input.addEventListener('focus', pintar);
+  lista.addEventListener('mousedown', e => {
+    if (e.target.tagName !== 'DIV' || e.target === lista) return;
+    e.preventDefault(); input.value = e.target.textContent; lista.classList.add('oculto'); guardarPronto();
+  });
+  input.addEventListener('blur', () => setTimeout(() => lista.classList.add('oculto'), 150));
+});
+
+// ---- Recordar lo último que se escribió (pedido de Juan, 2026-12-07) ----
+// El bot pone en la URL un número de trámite (t). Cambia cuando el trámite termina o con #nuevo:
+// si lo guardado es de otro número, el formulario arranca vacío.
+const TRAMITE = new URLSearchParams(location.search).get('t') || '';
+const CLAVE = 'formulario_ligas';
+const nube = tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9') ? tg.CloudStorage : null;
+
+function capturar() {
+  const campos = {};
+  document.querySelectorAll('main input[id], main select[id]').forEach(e => {
+    campos[e.id] = e.type === 'checkbox' ? e.checked : e.value;
+  });
+  const radios = {};
+  document.querySelectorAll('main input[type=radio]:checked').forEach(r => radios[r.name] = r.value);
+  const ben = [...document.querySelectorAll('#beneficiarios .benef')].map(b =>
+    ['.bn', '.ba1', '.ba2', '.bf', '.bp', '.bpar'].map(c => b.querySelector(c).value));
+  return { t: TRAMITE, campos, radios, ben };
+}
+function restaurar(e) {
+  if (!e || e.t !== TRAMITE) return;
+  Object.entries(e.campos || {}).forEach(([id, v]) => {
+    const el = $(id); if (!el) return;
+    if (el.type === 'checkbox') { el.checked = v; el.dispatchEvent(new Event('change')); } else el.value = v;
+  });
+  Object.entries(e.radios || {}).forEach(([n, v]) => {
+    const r = document.querySelector(`input[name="${n}"][value="${v}"]`);
+    if (r) { r.checked = true; r.dispatchEvent(new Event('change')); }
+  });
+  if (e.ben && e.ben.length) {
+    $('beneficiarios').innerHTML = '';
+    e.ben.forEach(vals => {
+      agregarBenef();
+      const b = [...document.querySelectorAll('#beneficiarios .benef')].pop();
+      ['.bn', '.ba1', '.ba2', '.bf', '.bp', '.bpar'].forEach((c, i) => b.querySelector(c).value = vals[i] || '');
+    });
+    renumerar();
+  }
+}
+function guardarAhora() {
+  const texto = JSON.stringify(capturar());
+  try { localStorage.setItem(CLAVE, texto); } catch (e) {}
+  if (nube && texto.length < 4000) nube.setItem(CLAVE, texto, () => {});
+}
+let temporizador = null;
+function guardarPronto() { clearTimeout(temporizador); temporizador = setTimeout(guardarAhora, 400); }
+document.querySelector('main').addEventListener('input', guardarPronto);
+document.querySelector('main').addEventListener('change', guardarPronto);
+document.querySelector('main').addEventListener('click', e => { if (e.target.classList.contains('quitar')) guardarPronto(); });
+
+function deLocal() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
+if (nube) nube.getItem(CLAVE, (err, v) => { let e = null; try { e = v ? JSON.parse(v) : null; } catch (x) {} restaurar(e || deLocal()); });
+else restaurar(deLocal());
 
 $('enviar').onclick = () => {
   const errores = validar();
@@ -408,6 +490,7 @@ $('enviar').onclick = () => {
   }
   const datos = JSON.stringify(armar());
   if (!enTelegram) { alert('Ábrelo desde el botón del chat del asistente para poder enviarlo.'); return; }
+  guardarAhora();
   tg.sendData(datos);
 };
 </script>
