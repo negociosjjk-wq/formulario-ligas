@@ -43,6 +43,10 @@
   .benef-cab { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
   button.sec { width: 100%; margin-top: 12px; padding: 12px; font-size: 15px; border: 1px dashed var(--acc);
                background: transparent; color: var(--acc); border-radius: 10px; cursor: pointer; }
+  .mismo { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; }
+  .mismo input { width: auto; margin: 0; }
+  .mismo.apagado { opacity: .45; }
+  .nota-mismo { font-size: 13px; color: var(--hint); margin-top: 4px; }
   button.quitar { border: none; background: none; color: var(--err); font-size: 14px; cursor: pointer; }
   #suma { font-size: 14px; margin-top: 10px; }
   #enviar { position: fixed; left: 12px; right: 12px; bottom: 12px; max-width: 536px; margin: 0 auto;
@@ -244,15 +248,17 @@
 <template id="tplBenef">
   <div class="benef">
     <div class="benef-cab"><span class="titulo"></span><button type="button" class="quitar">Quitar</button></div>
-    <label>Nombre(s)</label><input class="bn" autocapitalize="characters">
-    <div class="fila">
-      <div><label>Primer apellido</label><input class="ba1" autocapitalize="characters"></div>
-      <div><label>Segundo apellido</label><input class="ba2" autocapitalize="characters"></div>
+    <label class="mismo"><input type="checkbox" class="bmc"> 👤 Mismo contratante</label>
+    <div class="nota-mismo"></div>
+    <div class="datos-benef">
+      <label>Nombre(s)</label><input class="bn" autocapitalize="characters">
+      <div class="fila">
+        <div><label>Primer apellido</label><input class="ba1" autocapitalize="characters"></div>
+        <div><label>Segundo apellido</label><input class="ba2" autocapitalize="characters"></div>
+      </div>
+      <label>Fecha de nacimiento</label><input class="bf" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" autocomplete="off">
     </div>
-    <div class="fila">
-      <div><label>Fecha de nacimiento</label><input class="bf" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" autocomplete="off"></div>
-      <div><label>Porcentaje</label><input class="bp" inputmode="numeric" placeholder="%"></div>
-    </div>
+    <label>Porcentaje</label><input class="bp" inputmode="numeric" placeholder="%">
     <label>Parentesco</label>
     <select class="bpar"></select>
     <div class="err"></div>
@@ -295,13 +301,38 @@ function actualizarSuma() {
   $('suma').textContent = `Suma de porcentajes: ${total}%` + (total === 100 ? ' ✓' : ' (debe dar 100%)');
   $('suma').style.color = total === 100 ? 'var(--hint)' : 'var(--err)';
 }
+// "Mismo contratante" solo si el asegurado es OTRA persona (solicitante con teléfono/correo, o menor):
+// nadie es contratante, asegurado y beneficiario de su misma póliza (pedido de Juan, 2026-12-07).
+const solicitanteDistinto = () => !!(val('sTel') || val('sCorreo') || $('esMenor').checked);
+function revisarMismo() {
+  const permitido = solicitanteDistinto();
+  document.querySelectorAll('#beneficiarios .benef').forEach(b => {
+    const chk = b.querySelector('.bmc');
+    if (!permitido) chk.checked = false;
+    chk.disabled = !permitido;
+    b.querySelector('.mismo').classList.toggle('apagado', !permitido);
+    b.querySelector('.nota-mismo').textContent = !permitido
+      ? 'Se habilita cuando llenas los datos del Solicitante (o es menor de edad).'
+      : chk.checked ? 'Nombre y fecha de nacimiento se toman de la INE del contratante.' : '';
+    b.querySelector('.datos-benef').classList.toggle('oculto', chk.checked);
+  });
+}
+['sTel', 'sCorreo'].forEach(id => $(id).addEventListener('input', revisarMismo));
+$('esMenor').addEventListener('change', revisarMismo);
 function agregarBenef() {
   const nodo = $('tplBenef').content.firstElementChild.cloneNode(true);
   nodo.querySelector('.bpar').innerHTML = '<option value="">— Elige —</option>' + PARENTESCOS.map(p => `<option>${p}</option>`).join('');
   nodo.querySelector('.quitar').onclick = () => { nodo.remove(); renumerar(); };
   nodo.querySelector('.bp').oninput = actualizarSuma;
+  nodo.querySelector('.bmc').onchange = e => {
+    if (e.target.checked && [...document.querySelectorAll('#beneficiarios .bmc')].filter(c => c.checked).length > 1) {
+      e.target.checked = false; tg && tg.showAlert ? tg.showAlert('Solo un beneficiario puede ser el contratante.') : 0;
+    }
+    revisarMismo();
+  };
   $('beneficiarios').appendChild(nodo);
   renumerar();
+  revisarMismo();
 }
 $('agregarBenef').onclick = agregarBenef;
 agregarBenef();
@@ -355,10 +386,11 @@ function validar() {
   benefs.forEach((b, i) => {
     const q = c => b.querySelector(c).value.trim();
     const faltan = [];
-    if (!q('.bn')) faltan.push('nombre');
-    if (!q('.ba1')) faltan.push('primer apellido');
-    if (!q('.bf')) faltan.push('fecha de nacimiento');
-    else if (!fechaValida(q('.bf'))) faltan.push('fecha de nacimiento válida (DD/MM/AAAA)');
+    const mismo = b.querySelector('.bmc').checked;
+    if (!mismo && !q('.bn')) faltan.push('nombre');
+    if (!mismo && !q('.ba1')) faltan.push('primer apellido');
+    if (!mismo && !q('.bf')) faltan.push('fecha de nacimiento');
+    else if (!mismo && !fechaValida(q('.bf'))) faltan.push('fecha de nacimiento válida (DD/MM/AAAA)');
     if (!q('.bpar')) faltan.push('parentesco');
     if (!(parseFloat(q('.bp')) > 0)) faltan.push('porcentaje');
     total += parseFloat(q('.bp')) || 0;
@@ -397,6 +429,7 @@ function armar() {
     s: { tel: soloDig(val('sTel')), correo: val('sCorreo'), rfc: val('sRfc').toUpperCase(), ocup: val('sOcup') },
     ben: [...document.querySelectorAll('#beneficiarios .benef')].map(b => {
       const q = c => b.querySelector(c).value.trim();
+      if (b.querySelector('.bmc').checked) return { mc: true, p: q('.bpar'), pct: q('.bp') };
       return { n: q('.bn').toUpperCase(), a1: q('.ba1').toUpperCase(), a2: q('.ba2').toUpperCase(),
                f: fecha(q('.bf')), p: q('.bpar'), pct: q('.bp') };
     }),
@@ -451,7 +484,7 @@ function capturar() {
   const radios = {};
   document.querySelectorAll('main input[type=radio]:checked').forEach(r => radios[r.name] = r.value);
   const ben = [...document.querySelectorAll('#beneficiarios .benef')].map(b =>
-    ['.bn', '.ba1', '.ba2', '.bf', '.bp', '.bpar'].map(c => b.querySelector(c).value));
+    ['.bn', '.ba1', '.ba2', '.bf', '.bp', '.bpar'].map(c => b.querySelector(c).value).concat([b.querySelector('.bmc').checked]));
   return { t: TRAMITE, campos, radios, ben };
 }
 function restaurar(e) {
@@ -470,8 +503,10 @@ function restaurar(e) {
       agregarBenef();
       const b = [...document.querySelectorAll('#beneficiarios .benef')].pop();
       ['.bn', '.ba1', '.ba2', '.bf', '.bp', '.bpar'].forEach((c, i) => b.querySelector(c).value = vals[i] || '');
+      b.querySelector('.bmc').checked = vals[6] === true;
     });
     renumerar();
+    revisarMismo();
   }
 }
 function guardarAhora() {
