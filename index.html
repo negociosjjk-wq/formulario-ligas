@@ -168,10 +168,11 @@
         <div>
           <label for="mTid">Identificación</label>
           <select id="mTid">
-            <option value="">Ninguna</option>
+            <option value="">— Elige —</option>
             <option value="pasaporte">Pasaporte</option>
             <option value="credencial_escolar_sep">Credencial escolar SEP</option>
           </select>
+          <div class="err" data-para="mTid"></div>
         </div>
         <div><label for="mNid">Número</label><input id="mNid"><div class="err" data-para="mNid"></div></div>
       </div>
@@ -329,7 +330,8 @@ function validar() {
     if (!val('mAp1')) marcar('mAp1', 'Falta el primer apellido.');
     if (!val('mFnac')) marcar('mFnac', 'Falta la fecha de nacimiento.');
     if (!val('mEdo')) marcar('mEdo', 'Falta el estado de nacimiento.');
-    if (val('mTid') && !val('mNid')) marcar('mNid', 'Falta el número de la identificación.');
+    if (!val('mTid')) marcar('mTid', 'Elige pasaporte o credencial escolar SEP.');
+    if (!val('mNid')) marcar('mNid', 'Falta el número de la identificación.');
   }
 
   const benefs = [...document.querySelectorAll('#beneficiarios .benef')];
