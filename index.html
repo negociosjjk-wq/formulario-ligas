@@ -447,7 +447,7 @@ function capturar() {
   return { t: TRAMITE, campos, radios, ben };
 }
 function restaurar(e) {
-  if (!e || e.t !== TRAMITE) return;
+  if (!TRAMITE || !e || e.t !== TRAMITE) return;  // botón viejo sin número: no recupera nada
   Object.entries(e.campos || {}).forEach(([id, v]) => {
     const el = $(id); if (!el) return;
     if (el.type === 'checkbox') { el.checked = v; el.dispatchEvent(new Event('change')); } else el.value = v;
