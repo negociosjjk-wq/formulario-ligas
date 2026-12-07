@@ -55,7 +55,7 @@
 <main>
   <h1>Datos para la solicitud</h1>
   <p class="sub">Llena lo que tengas. Después manda la INE, el tarjetón y la carta como siempre.</p>
-  <div id="fueraDeTelegram" class="oculto">Abre este formulario desde el botón <b>📝 Llenar datos</b> del chat del bot; fuera de Telegram no se puede enviar.</div>
+  <div id="fueraDeTelegram" class="oculto">Abre este formulario desde el botón <b>📝 Llenar datos</b> del chat del asistente; fuera de Telegram no se puede enviar.</div>
 
   <section>
     <h2>Datos generales</h2>
@@ -133,7 +133,7 @@
 
   <section>
     <h2>Solicitante</h2>
-    <p class="nota">Llénalo solo si quien se asegura es <b>otra persona</b>. Si lo dejas vacío, el bot entiende que es el mismo contratante.</p>
+    <p class="nota">Llénalo solo si quien se asegura es <b>otra persona</b>. Si lo dejas vacío, el asistente entiende que es el mismo contratante.</p>
     <label for="sTel">Teléfono (10 dígitos)</label>
     <input id="sTel" inputmode="numeric" maxlength="10">
     <div class="err" data-para="sTel"></div>
@@ -233,7 +233,7 @@
     </div>
   </section>
 </main>
-<button type="button" id="enviar">Enviar datos al bot</button>
+<button type="button" id="enviar">Enviar datos al asistente</button>
 
 <template id="tplBenef">
   <div class="benef">
@@ -407,7 +407,7 @@ $('enviar').onclick = () => {
     return;
   }
   const datos = JSON.stringify(armar());
-  if (!enTelegram) { alert('Ábrelo desde el botón del chat del bot para poder enviarlo.'); return; }
+  if (!enTelegram) { alert('Ábrelo desde el botón del chat del asistente para poder enviarlo.'); return; }
   tg.sendData(datos);
 };
 </script>
