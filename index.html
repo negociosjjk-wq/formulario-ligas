@@ -256,7 +256,8 @@
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
-const enTelegram = !!(tg && tg.initData);
+// Desde un botón de teclado Telegram no manda initData; la plataforma sí viene siempre.
+const enTelegram = !!(tg && tg.platform && tg.platform !== 'unknown');
 if (!enTelegram) document.getElementById('fueraDeTelegram').classList.remove('oculto');
 
 const $ = id => document.getElementById(id);
