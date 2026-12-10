@@ -45,6 +45,9 @@
   input, select { width: 100%; padding: 11px 12px; font-size: 16px; color: var(--txt);
                   background: var(--bg2); border: 1px solid transparent; border-radius: 10px; }
   input:focus, select:focus { outline: none; border-color: var(--acc); }
+  /* Campo ya capturado en verde (Juan, 2026-12-10); el rojo de error manda sobre el verde. */
+  input.lleno, select.lleno { border-color: #2e9e5b; background: rgba(46, 158, 91, .12); }
+  .opciones label:has(input:checked) { background: rgba(46, 158, 91, .12); box-shadow: inset 0 0 0 1px #2e9e5b; }
   input.mal, select.mal { border-color: var(--err); }
   .err { color: var(--err); font-size: 13px; margin-top: 4px; min-height: 0; }
   .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -543,8 +546,18 @@ document.querySelector('main').addEventListener('change', guardarPronto);
 document.querySelector('main').addEventListener('click', e => { if (e.target.classList.contains('quitar')) guardarPronto(); });
 
 function deLocal() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
-if (nube) nube.getItem(CLAVE, (err, v) => { let e = null; try { e = v ? JSON.parse(v) : null; } catch (x) {} restaurar(e || deLocal()); });
-else restaurar(deLocal());
+// Verde en cuanto el campo tiene algo (al escribir, al elegir, al agregar beneficiarios y al recuperar lo guardado).
+function marcarLlenos() {
+  document.querySelectorAll('main input, main select').forEach(e => {
+    if (e.type === 'checkbox' || e.type === 'radio') return;
+    e.classList.toggle('lleno', e.value.trim() !== '');
+  });
+}
+document.querySelector('main').addEventListener('input', marcarLlenos);
+document.querySelector('main').addEventListener('change', marcarLlenos);
+new MutationObserver(marcarLlenos).observe($('beneficiarios'), { childList: true });
+if (nube) nube.getItem(CLAVE, (err, v) => { let e = null; try { e = v ? JSON.parse(v) : null; } catch (x) {} restaurar(e || deLocal()); marcarLlenos(); });
+else { restaurar(deLocal()); marcarLlenos(); }
 
 $('enviar').onclick = () => {
   const errores = validar();
