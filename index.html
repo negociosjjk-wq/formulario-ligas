@@ -49,6 +49,7 @@
   input.lleno, select.lleno { border-color: #2e9e5b; background: rgba(46, 158, 91, .12); }
   .opciones label:has(input:checked) { background: rgba(46, 158, 91, .12); box-shadow: inset 0 0 0 1px #2e9e5b; }
   input.mal, select.mal { border-color: var(--err); }
+  input.incompleto { border-color: var(--err); background: rgba(217, 56, 56, .08); }
   .err { color: var(--err); font-size: 13px; margin-top: 4px; min-height: 0; }
   .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .opciones { display: flex; gap: 8px; }
@@ -191,7 +192,7 @@
         <div><label for="mAp2">Segundo apellido</label><input id="mAp2" autocapitalize="characters"></div>
       </div>
       <label for="mFnac">Fecha de nacimiento</label>
-      <input id="mFnac" type="date">
+      <input id="mFnac" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" autocomplete="off">
       <div class="err" data-para="mFnac"></div>
       <label for="mEdo">Estado de nacimiento</label>
       <select id="mEdo"></select>
@@ -369,7 +370,17 @@ const acomodarFecha = v => { const d = v.replace(/\D/g, '').slice(0, 8);
 const fechaValida = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v); if (!m) return false;
   const f = new Date(+m[3], +m[2] - 1, +m[1]);
   return f.getDate() === +m[1] && f.getMonth() === +m[2] - 1 && +m[3] >= 1900 && f <= new Date(); };
-document.addEventListener('input', e => { if (e.target.classList.contains('bf')) e.target.value = acomodarFecha(e.target.value); });
+document.addEventListener('input', e => {
+  if (e.target.classList.contains('bf') || e.target.id === 'mFnac') e.target.value = acomodarFecha(e.target.value);
+  // Miles con coma mientras se escribe (Juan, 2026-12-10); al enviar se quitan.
+  if (e.target.id === 'bSuma' || e.target.id === 'bPrima') e.target.value = conComas(e.target.value, e.target.id === 'bPrima');
+});
+function conComas(v, decimales) {
+  const limpio = v.replace(decimales ? /[^\d.]/g : /\D/g, '');
+  const [ent, ...dec] = limpio.split('.');
+  const conMiles = ent.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return decimales && dec.length ? conMiles + '.' + dec.join('').slice(0, 2) : conMiles;
+}
 const soloDig = s => s.replace(/\D/g, '');
 const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RE_RFC = /^[A-ZÑ&]{4}\d{6}[A-Z0-9]{3}$/;
@@ -401,6 +412,7 @@ function validar() {
     if (!val('mNombres')) marcar('mNombres', 'Falta el nombre.');
     if (!val('mAp1')) marcar('mAp1', 'Falta el primer apellido.');
     if (!val('mFnac')) marcar('mFnac', 'Falta la fecha de nacimiento.');
+    else if (!fechaValida(val('mFnac'))) marcar('mFnac', 'Fecha de nacimiento no válida (DD/MM/AAAA).');
     if (!val('mEdo')) marcar('mEdo', 'Falta el estado de nacimiento.');
     if (!val('mTid')) marcar('mTid', 'Elige pasaporte o credencial escolar SEP.');
     if (!val('mNid')) marcar('mNid', 'Falta el número de la identificación.');
@@ -489,7 +501,7 @@ document.querySelectorAll('.ocup').forEach(caja => {
   input.addEventListener('focus', pintar);
   lista.addEventListener('mousedown', e => {
     if (e.target.tagName !== 'DIV' || e.target === lista) return;
-    e.preventDefault(); input.value = e.target.textContent; lista.classList.add('oculto'); guardarPronto();
+    e.preventDefault(); input.value = e.target.textContent; lista.classList.add('oculto'); guardarPronto(); marcarLlenos();
   });
   input.addEventListener('blur', () => setTimeout(() => lista.classList.add('oculto'), 150));
 });
@@ -547,17 +559,42 @@ document.querySelector('main').addEventListener('click', e => { if (e.target.cla
 
 function deLocal() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
 // Verde en cuanto el campo tiene algo (al escribir, al elegir, al agregar beneficiarios y al recuperar lo guardado).
+// Verde = dato completo; rojo = dígitos de menos; sin color = vacío o todavía sin terminar (Juan, 2026-12-10).
+const RE_CORREO_COMPLETO = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+function estadoCampo(e, sumaPct) {
+  const v = e.value.trim(), dig = soloDig(v).length;
+  if (!v) return '';
+  if (e.id === 'cTel' || e.id === 'sTel') return dig === 10 ? 'ok' : 'malo';
+  if (e.id === 'bClabe') return dig === 18 ? 'ok' : 'malo';
+  if (e.id === 'bTarjeta') return dig === 15 || dig === 16 ? 'ok' : '';
+  if (e.id === 'cCorreo' || e.id === 'sCorreo') return RE_CORREO_COMPLETO.test(v) ? 'ok' : '';
+  if (e.id === 'cOcup' || e.id === 'sOcup') return OCUPACIONES.includes(v) ? 'ok' : '';
+  if (e.id === 'sRfc' || e.id === 'bRfc') return RE_RFC.test(v.toUpperCase()) ? 'ok' : '';
+  if (e.id === 'mFnac' || e.classList.contains('bf')) return fechaValida(v) ? 'ok' : '';
+  if (e.classList.contains('bp')) return sumaPct === 100 ? 'ok' : '';
+  return 'ok';
+}
 function marcarLlenos() {
+  const sumaPct = [...document.querySelectorAll('#beneficiarios .bp')].reduce((t, i) => t + (parseFloat(i.value) || 0), 0);
   document.querySelectorAll('main input, main select').forEach(e => {
     if (e.type === 'checkbox' || e.type === 'radio') return;
-    e.classList.toggle('lleno', e.value.trim() !== '');
+    const est = estadoCampo(e, sumaPct);
+    e.classList.toggle('lleno', est === 'ok');
+    e.classList.toggle('incompleto', est === 'malo');
   });
 }
-document.querySelector('main').addEventListener('input', marcarLlenos);
-document.querySelector('main').addEventListener('change', marcarLlenos);
+// En document (no en main) para correr DESPUÉS de acomodar fecha y comas.
+document.addEventListener('input', marcarLlenos);
+document.addEventListener('change', marcarLlenos);
 new MutationObserver(marcarLlenos).observe($('beneficiarios'), { childList: true });
-if (nube) nube.getItem(CLAVE, (err, v) => { let e = null; try { e = v ? JSON.parse(v) : null; } catch (x) {} restaurar(e || deLocal()); marcarLlenos(); });
-else { restaurar(deLocal()); marcarLlenos(); }
+function acomodarRecuperado() {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(val('mFnac'))) $('mFnac').value = fecha(val('mFnac'));
+  if (val('bSuma')) $('bSuma').value = conComas(val('bSuma'), false);
+  if (val('bPrima')) $('bPrima').value = conComas(val('bPrima'), true);
+  marcarLlenos();
+}
+if (nube) nube.getItem(CLAVE, (err, v) => { let e = null; try { e = v ? JSON.parse(v) : null; } catch (x) {} restaurar(e || deLocal()); acomodarRecuperado(); });
+else { restaurar(deLocal()); acomodarRecuperado(); }
 
 $('enviar').onclick = () => {
   const errores = validar();
