@@ -555,10 +555,18 @@ $('enviar').onclick = () => {
   }
   const datos = JSON.stringify(armar());
   if (!enTelegram) { alert('Ábrelo desde el botón del chat del asistente para poder enviarlo.'); return; }
-  guardarAhora();
+  // Un solo envío y que se vea que agarró: Telegram cierra el formulario hasta que el mensaje sale, y con poca
+  // señal tarda unos segundos (Juan, 2026-12-10: tocó 3 veces). Al enviar se guarda solo en el celular, sin la
+  // copia en la nube de Telegram, para no competir con el envío.
+  if (enviando) return;
+  enviando = true;
+  $('enviar').disabled = true;
+  $('enviar').textContent = 'Enviando… espera';
+  try { localStorage.setItem(CLAVE, JSON.stringify(capturar())); } catch (e) {}
   __fl('enviar');
   tg.sendData(datos);
 };
+let enviando = false;
 </script>
 </body>
 </html>
