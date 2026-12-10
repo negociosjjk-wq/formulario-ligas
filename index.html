@@ -4,6 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Datos para la solicitud</title>
+<script>
+// Registro técnico (Juan, 2026-12-10): saber en qué paso se queda si sale en blanco. Sin datos de clientes.
+(function () {
+  var s = Math.random().toString(36).slice(2, 8), t0 = Date.now();
+  window.__fl = function (ev, x) {
+    try {
+      var b = JSON.stringify({ s: s, ev: ev, ms: Date.now() - t0, x: x || '', ua: navigator.userAgent.slice(0, 200) });
+      if (navigator.sendBeacon) navigator.sendBeacon('/formulario-log', new Blob([b], { type: 'application/json' }));
+      else fetch('/formulario-log', { method: 'POST', body: b, headers: { 'Content-Type': 'application/json' }, keepalive: true });
+    } catch (e) {}
+  };
+  __fl('html');
+  document.addEventListener('DOMContentLoaded', function () { __fl('dom'); });
+  window.addEventListener('load', function () { __fl('load'); });
+  window.addEventListener('error', function (e) { __fl('error', String(e.message || (e.target && e.target.src) || '')); }, true);
+  window.addEventListener('pagehide', function () { __fl('cerrado'); });
+})();
+</script>
 <style>
   :root {
     --bg: var(--tg-theme-bg-color, #ffffff);
@@ -271,6 +289,7 @@
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
+__fl(tg ? 'listo' : 'error', tg ? (tg.platform + ' ' + tg.version) : 'sin Telegram.WebApp');
 // Desde un botón de teclado Telegram no manda initData; la plataforma sí viene siempre.
 const enTelegram = !!(tg && tg.platform && tg.platform !== 'unknown');
 if (!enTelegram) document.getElementById('fueraDeTelegram').classList.remove('oculto');
@@ -537,6 +556,7 @@ $('enviar').onclick = () => {
   const datos = JSON.stringify(armar());
   if (!enTelegram) { alert('Ábrelo desde el botón del chat del asistente para poder enviarlo.'); return; }
   guardarAhora();
+  __fl('enviar');
   tg.sendData(datos);
 };
 </script>
