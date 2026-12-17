@@ -228,9 +228,8 @@
     <div id="suma"></div>
   </section>
 
-  <section>
+  <section id="seccionBanco" class="oculto">
     <label class="interruptor"><span><b>Pago bancario</b> (sin carta de instrucción)</span><input type="checkbox" id="esBanco"></label>
-    <div class="err" data-para="esBanco"></div>
     <div id="banco" class="oculto">
       <label>Cuenta</label>
       <div class="opciones">
@@ -330,18 +329,16 @@ function mostrarSolicitante() {
   revisarMismo();
 }
 document.querySelectorAll('input[name=mismos], input[name=mayor]').forEach(r => r.onchange = mostrarSolicitante);
-$('esBanco').onchange = e => { $('banco').classList.toggle('oculto', !e.target.checked); avisarFolioBanco(); };
-$('folio').addEventListener('change', avisarFolioBanco);
-// Pago bancario solo con los folios del grupo "Banco" de la lista (Juan, 2026-12-17); uno nuevo se agrega ahí.
-function avisarFolioBanco() {
+// Pago bancario solo aparece con los folios del grupo "Banco" de la lista (Juan, 2026-12-17); uno nuevo se agrega ahí.
+function mostrarBanco() {
   const op = $('folio').selectedOptions[0];
-  const msg = $('esBanco').checked && val('folio') && op.parentNode.label !== 'Banco'
-    ? `⚠️ El folio ${val('folio')} no es bancario. Para pago bancario usa: ${
-        [...document.querySelectorAll('#folio optgroup[label="Banco"] option')].map(o => o.value).join(' o ')}. Cambia el folio o quita el pago bancario.` : '';
-  for (const id of ['folio', 'esBanco']) document.querySelector(`.err[data-para="${id}"]`).textContent = msg;
-  $('folio').classList.toggle('mal', !!msg);
-  return msg;
+  const bancario = !!op && op.parentNode.label === 'Banco';
+  if (!bancario) $('esBanco').checked = false;
+  $('seccionBanco').classList.toggle('oculto', !bancario);
+  $('banco').classList.toggle('oculto', !$('esBanco').checked);
 }
+$('esBanco').onchange = mostrarBanco;
+$('folio').addEventListener('change', mostrarBanco);
 document.querySelectorAll('input[name=tipoCuenta]').forEach(r => r.onchange = () => {
   const clabe = document.querySelector('input[name=tipoCuenta]:checked').value === 'clabe';
   $('conClabe').classList.toggle('oculto', !clabe);
@@ -419,7 +416,6 @@ function validar() {
     const caja = document.querySelector(`.err[data-para="${id}"]`); if (caja) caja.textContent = msg;
   };
   if (!val('folio')) marcar('folio', 'Elige el folio del ejecutivo.');
-  const avisoFolio = val('folio') && avisarFolioBanco(); if (avisoFolio) errores.push(avisoFolio);
   if (!document.querySelector('input[name=fuma]:checked')) marcar('fuma', 'Indica si fuma.');
   if (val('exc') === '' || isNaN(parseFloat(val('exc')))) marcar('exc', 'Pon la prima excedente (0 si no tiene).');
   if (soloDig(val('cTel')).length !== 10) marcar('cTel', 'El teléfono debe tener 10 dígitos.');
@@ -617,6 +613,7 @@ document.addEventListener('input', marcarLlenos);
 document.addEventListener('change', marcarLlenos);
 new MutationObserver(marcarLlenos).observe($('beneficiarios'), { childList: true });
 function acomodarRecuperado() {
+  mostrarBanco();
   if (/^\d{4}-\d{2}-\d{2}$/.test(val('mFnac'))) $('mFnac').value = fecha(val('mFnac'));
   if (val('bSuma')) $('bSuma').value = conComas(val('bSuma'));
   if (val('bPrima')) $('bPrima').value = conComas(val('bPrima'));
