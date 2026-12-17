@@ -56,6 +56,9 @@
   .opciones label { flex: 1; margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
                     padding: 11px; border-radius: 10px; background: var(--bg2); color: var(--txt); cursor: pointer; }
   .opciones input { width: auto; }
+  .opciones .grande { padding: 18px; font-size: 19px; font-weight: 600; }
+  .opciones .grande input { width: 22px; height: 22px; }
+  .nota-si { color: var(--hint); font-size: 13px; margin-top: 6px; }
   .interruptor { display: flex; align-items: center; justify-content: space-between; gap: 12px;
                  font-size: 16px; color: var(--txt); margin: 0; cursor: pointer; }
   .interruptor input { width: 22px; height: 22px; }
@@ -167,10 +170,9 @@
     <h2>Solicitante</h2>
     <label>¿El solicitante es distinto al contratante?</label>
     <div class="opciones">
-      <label><input type="radio" name="distinto" value="si"> Sí</label>
-      <label><input type="radio" name="distinto" value="no"> No</label>
+      <label class="grande"><input type="checkbox" id="distinto" name="distinto" value="si"> Sí</label>
     </div>
-    <div class="err" data-para="distinto"></div>
+    <div class="nota-si">Si es la misma persona, déjalo sin marcar.</div>
     <div id="preguntaMayor" class="oculto">
       <label>¿El solicitante es mayor de edad?</label>
       <div class="opciones">
@@ -427,8 +429,7 @@ function validar() {
   if (val('cOcup') && !OCUPACIONES.includes(val('cOcup'))) marcar('cOcup', 'Elige la ocupación de la lista.');
   if (!RE_CORREO.test(val('cCorreo'))) marcar('cCorreo', 'Correo no válido.');
 
-  if (!radio('distinto')) marcar('distinto', 'Indica si el solicitante es distinto al contratante.');
-  else if (solicitanteDistinto() && !radio('mayor')) marcar('mayor', 'Indica si el solicitante es mayor de edad.');
+  if (solicitanteDistinto() && !radio('mayor')) marcar('mayor', 'Indica si el solicitante es mayor de edad.');
   // Teléfono y correo obligatorios siempre que sea otra persona, también si es menor (Juan, 2026-12-17).
   if (esMayor() || esMenor()) {
     if (soloDig(val('sTel')).length !== 10) marcar('sTel', 'El teléfono debe tener 10 dígitos.');
