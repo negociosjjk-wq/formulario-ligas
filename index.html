@@ -266,7 +266,7 @@
         <div><label for="bSuma">Suma asegurada</label><input id="bSuma" inputmode="numeric"><div class="err" data-para="bSuma"></div></div>
       </div>
       <label for="bPrima">Prima anual total</label>
-      <input id="bPrima" inputmode="decimal">
+      <input id="bPrima" inputmode="numeric">
       <div class="err" data-para="bPrima"></div>
       <label for="bRfc">RFC del contratante (solo si no tiene tarjetón)</label>
       <input id="bRfc" maxlength="13" autocapitalize="characters">
@@ -467,7 +467,10 @@ function validar() {
     if (!val('bFini')) marcar('bFini', 'Falta la fecha de inicio.');
     if (!val('bPlan')) marcar('bPlan', 'Elige el plan.');
     if (!(parseFloat(soloDig(val('bSuma'))) > 0)) marcar('bSuma', 'Falta la suma asegurada.');
-    if (!(parseFloat(val('bPrima').replace(/[^\d.]/g, '')) > 0)) marcar('bPrima', 'Falta la prima anual.');
+    // El punto se deja ver y se avisa: si se borrara solo, 7200.50 quedaría como 720,050.
+    const prima = parseFloat(val('bPrima').replace(/[^\d.]/g, ''));
+    if (!(prima > 0)) marcar('bPrima', 'Falta la prima anual.');
+    else if (prima % 1) marcar('bPrima', 'La prima anual total va en número entero, sin centavos.');
     if (val('bRfc') && !RE_RFC.test(val('bRfc').toUpperCase())) marcar('bRfc', 'El RFC debe tener 13 caracteres (con homoclave).');
   }
   return errores;
