@@ -334,6 +334,7 @@ function mostrarBanco() {
   const op = $('folio').selectedOptions[0];
   const bancario = !!op && op.parentNode.label === 'Banco';
   if (!bancario) $('esBanco').checked = false;
+  else if ($('seccionBanco').classList.contains('oculto')) $('esBanco').checked = true;  // sale ya marcado
   $('seccionBanco').classList.toggle('oculto', !bancario);
   $('banco').classList.toggle('oculto', !$('esBanco').checked);
 }
