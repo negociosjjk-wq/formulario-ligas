@@ -388,13 +388,11 @@ const fechaValida = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v); if (
 document.addEventListener('input', e => {
   if (e.target.classList.contains('bf') || e.target.id === 'mFnac') e.target.value = acomodarFecha(e.target.value);
   // Miles con coma mientras se escribe (Juan, 2026-12-10); al enviar se quitan.
-  if (e.target.id === 'bSuma' || e.target.id === 'bPrima') e.target.value = conComas(e.target.value, e.target.id === 'bPrima');
+  if (e.target.id === 'bSuma' || e.target.id === 'bPrima') e.target.value = conComas(e.target.value);
 });
-function conComas(v, decimales) {
-  const limpio = v.replace(decimales ? /[^\d.]/g : /\D/g, '');
-  const [ent, ...dec] = limpio.split('.');
-  const conMiles = ent.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return decimales && dec.length ? conMiles + '.' + dec.join('').slice(0, 2) : conMiles;
+// Solo enteros: el punto y lo que siga se quitan (Juan, 2026-12-17).
+function conComas(v) {
+  return soloDig(v.split('.')[0]).replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 const soloDig = s => s.replace(/\D/g, '');
 const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -467,10 +465,7 @@ function validar() {
     if (!val('bFini')) marcar('bFini', 'Falta la fecha de inicio.');
     if (!val('bPlan')) marcar('bPlan', 'Elige el plan.');
     if (!(parseFloat(soloDig(val('bSuma'))) > 0)) marcar('bSuma', 'Falta la suma asegurada.');
-    // El punto se deja ver y se avisa: si se borrara solo, 7200.50 quedaría como 720,050.
-    const prima = parseFloat(val('bPrima').replace(/[^\d.]/g, ''));
-    if (!(prima > 0)) marcar('bPrima', 'Falta la prima anual.');
-    else if (prima % 1) marcar('bPrima', 'La prima anual total va en número entero, sin centavos.');
+    if (!(soloDig(val('bPrima')) > 0)) marcar('bPrima', 'Falta la prima anual.');
     if (val('bRfc') && !RE_RFC.test(val('bRfc').toUpperCase())) marcar('bRfc', 'El RFC debe tener 13 caracteres (con homoclave).');
   }
   return errores;
@@ -500,7 +495,7 @@ function armar() {
     d.banco = { tipo, clabe: tipo === 'clabe' ? soloDig(val('bClabe')) : '',
       tarjeta: tipo !== 'clabe' ? soloDig(val('bTarjeta')) : '', vig: tipo !== 'clabe' ? val('bVig') : '',
       banco: val('bBanco'), fini: fecha(val('bFini')), per: val('bPer'), plan: val('bPlan'),
-      suma: soloDig(val('bSuma')), prima: val('bPrima').replace(/[^\d.]/g, ''),
+      suma: soloDig(val('bSuma')), prima: soloDig(val('bPrima')),
       rfc: val('bRfc').toUpperCase() };
   }
   return d;
@@ -610,8 +605,8 @@ document.addEventListener('change', marcarLlenos);
 new MutationObserver(marcarLlenos).observe($('beneficiarios'), { childList: true });
 function acomodarRecuperado() {
   if (/^\d{4}-\d{2}-\d{2}$/.test(val('mFnac'))) $('mFnac').value = fecha(val('mFnac'));
-  if (val('bSuma')) $('bSuma').value = conComas(val('bSuma'), false);
-  if (val('bPrima')) $('bPrima').value = conComas(val('bPrima'), true);
+  if (val('bSuma')) $('bSuma').value = conComas(val('bSuma'));
+  if (val('bPrima')) $('bPrima').value = conComas(val('bPrima'));
   marcarLlenos();
 }
 if (nube) nube.getItem(CLAVE, (err, v) => { let e = null; try { e = v ? JSON.parse(v) : null; } catch (x) {} restaurar(e || deLocal()); acomodarRecuperado(); });
