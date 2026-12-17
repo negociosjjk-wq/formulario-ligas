@@ -56,9 +56,6 @@
   .opciones label { flex: 1; margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
                     padding: 11px; border-radius: 10px; background: var(--bg2); color: var(--txt); cursor: pointer; }
   .opciones input { width: auto; }
-  .opciones .grande { padding: 18px; font-size: 19px; font-weight: 600; }
-  .opciones .grande input { width: 22px; height: 22px; }
-  .nota-si { color: var(--hint); font-size: 13px; margin-top: 6px; }
   .interruptor { display: flex; align-items: center; justify-content: space-between; gap: 12px;
                  font-size: 16px; color: var(--txt); margin: 0; cursor: pointer; }
   .interruptor input { width: 22px; height: 22px; }
@@ -168,11 +165,11 @@
 
   <section>
     <h2>Solicitante</h2>
-    <label>¿El solicitante es distinto al contratante?</label>
+    <label>Contratante y solicitante son los mismos</label>
     <div class="opciones">
-      <label class="grande"><input type="checkbox" id="distinto" name="distinto" value="si"> Sí</label>
+      <label><input type="radio" name="mismos" value="si" checked> Sí</label>
+      <label><input type="radio" name="mismos" value="no"> No</label>
     </div>
-    <div class="nota-si">Si es la misma persona, déjalo sin marcar.</div>
     <div id="preguntaMayor" class="oculto">
       <label>¿El solicitante es mayor de edad?</label>
       <div class="opciones">
@@ -323,7 +320,7 @@ const PARENTESCOS = ['Esposo','Esposa','Concubino','Concubina','Hijo','Hija','Pa
 $('mEdo').innerHTML = '<option value="">— Elige —</option>' + ESTADOS.map(e => `<option>${e}</option>`).join('');
 // Solicitante en dos preguntas (Juan, 2026-12-17). Lo oculto nunca se valida ni se envía, aunque tenga algo escrito.
 const radio = n => (document.querySelector(`input[name=${n}]:checked`) || {}).value || '';
-const solicitanteDistinto = () => radio('distinto') === 'si';
+const solicitanteDistinto = () => radio('mismos') === 'no';
 const esMayor = () => solicitanteDistinto() && radio('mayor') === 'si';
 const esMenor = () => solicitanteDistinto() && radio('mayor') === 'no';
 function mostrarSolicitante() {
@@ -332,7 +329,7 @@ function mostrarSolicitante() {
   $('contactoSol').classList.toggle('oculto', !esMayor() && !esMenor());
   revisarMismo();
 }
-document.querySelectorAll('input[name=distinto], input[name=mayor]').forEach(r => r.onchange = mostrarSolicitante);
+document.querySelectorAll('input[name=mismos], input[name=mayor]').forEach(r => r.onchange = mostrarSolicitante);
 $('esBanco').onchange = e => { $('banco').classList.toggle('oculto', !e.target.checked); avisarFolioBanco(); };
 $('folio').addEventListener('change', avisarFolioBanco);
 // Pago bancario solo con los folios del grupo "Banco" de la lista (Juan, 2026-12-17); uno nuevo se agrega ahí.
@@ -560,6 +557,8 @@ function restaurar(e) {
     const el = $(id); if (!el) return;
     if (el.type === 'checkbox') { el.checked = v; el.dispatchEvent(new Event('change')); } else el.value = v;
   });
+  // Guardado con la pregunta anterior ("¿es distinto?"): que no se pierda al solicitante.
+  if (e.radios && (e.radios.distinto === 'si' || (e.campos || {}).distinto === true)) e.radios.mismos = 'no';
   Object.entries(e.radios || {}).forEach(([n, v]) => {
     const r = document.querySelector(`input[name="${n}"][value="${v}"]`);
     if (r) { r.checked = true; r.dispatchEvent(new Event('change')); }
