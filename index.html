@@ -59,14 +59,13 @@
   .interruptor { display: flex; align-items: center; justify-content: space-between; gap: 12px;
                  font-size: 16px; color: var(--txt); margin: 0; cursor: pointer; }
   .interruptor input { width: 22px; height: 22px; }
-  .oculto { display: none; }
+  .oculto { display: none !important; }
   .benef { border-top: 1px solid var(--bg2); padding-top: 10px; margin-top: 10px; }
   .benef-cab { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
   button.sec { width: 100%; margin-top: 12px; padding: 12px; font-size: 15px; border: 1px dashed var(--acc);
                background: transparent; color: var(--acc); border-radius: 10px; cursor: pointer; }
   .mismo { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; }
   .mismo input { width: auto; margin: 0; }
-  .mismo.apagado { opacity: .45; }
   .nota-mismo { font-size: 13px; color: var(--hint); margin-top: 4px; }
   button.quitar { border: none; background: none; color: var(--err); font-size: 14px; cursor: pointer; }
   #suma { font-size: 14px; margin-top: 10px; }
@@ -166,23 +165,20 @@
 
   <section>
     <h2>Solicitante</h2>
-    <p class="nota">Llénalo solo si quien se asegura es <b>otra persona</b>. Si lo dejas vacío, el asistente entiende que es el mismo contratante.</p>
-    <label for="sTel">Teléfono (10 dígitos)</label>
-    <input id="sTel" inputmode="numeric" maxlength="10">
-    <div class="err" data-para="sTel"></div>
-    <label for="sCorreo">Correo</label>
-    <input id="sCorreo" type="email" autocapitalize="off">
-    <div class="err" data-para="sCorreo"></div>
-    <label for="sRfc">RFC (13 caracteres)</label>
-    <input id="sRfc" maxlength="13" autocapitalize="characters">
-    <div class="err" data-para="sRfc"></div>
-    <label for="sOcup">Ocupación (catálogo de GNP)</label>
-    <div class="ocup"><input id="sOcup" placeholder="Escribe para buscar…" autocomplete="off"><div class="ocup-lista oculto"></div></div>
-    <div class="err" data-para="sOcup"></div>
-  </section>
-
-  <section>
-    <label class="interruptor"><span><b>El solicitante es menor de edad</b></span><input type="checkbox" id="esMenor"></label>
+    <label>¿El solicitante es distinto al contratante?</label>
+    <div class="opciones">
+      <label><input type="radio" name="distinto" value="si"> Sí</label>
+      <label><input type="radio" name="distinto" value="no"> No</label>
+    </div>
+    <div class="err" data-para="distinto"></div>
+    <div id="preguntaMayor" class="oculto">
+      <label>¿El solicitante es mayor de edad?</label>
+      <div class="opciones">
+        <label><input type="radio" name="mayor" value="si"> Sí</label>
+        <label><input type="radio" name="mayor" value="no"> No</label>
+      </div>
+      <div class="err" data-para="mayor"></div>
+    </div>
     <div id="menor" class="oculto">
       <label for="mNombres">Nombre(s)</label>
       <input id="mNombres" autocapitalize="characters">
@@ -209,6 +205,20 @@
         </div>
         <div><label for="mNid">Número</label><input id="mNid"><div class="err" data-para="mNid"></div></div>
       </div>
+    </div>
+    <div id="contactoSol" class="oculto">
+      <label for="sTel">Teléfono (10 dígitos)</label>
+      <input id="sTel" inputmode="numeric" maxlength="10">
+      <div class="err" data-para="sTel"></div>
+      <label for="sCorreo">Correo</label>
+      <input id="sCorreo" type="email" autocapitalize="off">
+      <div class="err" data-para="sCorreo"></div>
+      <label for="sRfc">RFC (13 caracteres)</label>
+      <input id="sRfc" maxlength="13" autocapitalize="characters">
+      <div class="err" data-para="sRfc"></div>
+      <label for="sOcup">Ocupación (catálogo de GNP)</label>
+      <div class="ocup"><input id="sOcup" placeholder="Escribe para buscar…" autocomplete="off"><div class="ocup-lista oculto"></div></div>
+      <div class="err" data-para="sOcup"></div>
     </div>
   </section>
 
@@ -308,7 +318,18 @@ const PARENTESCOS = ['Esposo','Esposa','Concubino','Concubina','Hijo','Hija','Pa
   'Abuelo','Abuela','Nieto','Nieta','Tio','Tia','Sobrino','Sobrina','Primo','Prima','Dependiente','Otro'];
 
 $('mEdo').innerHTML = '<option value="">— Elige —</option>' + ESTADOS.map(e => `<option>${e}</option>`).join('');
-$('esMenor').onchange = e => $('menor').classList.toggle('oculto', !e.target.checked);
+// Solicitante en dos preguntas (Juan, 2026-12-17). Lo oculto nunca se valida ni se envía, aunque tenga algo escrito.
+const radio = n => (document.querySelector(`input[name=${n}]:checked`) || {}).value || '';
+const solicitanteDistinto = () => radio('distinto') === 'si';
+const esMayor = () => solicitanteDistinto() && radio('mayor') === 'si';
+const esMenor = () => solicitanteDistinto() && radio('mayor') === 'no';
+function mostrarSolicitante() {
+  $('preguntaMayor').classList.toggle('oculto', !solicitanteDistinto());
+  $('menor').classList.toggle('oculto', !esMenor());
+  $('contactoSol').classList.toggle('oculto', !esMayor() && !esMenor());
+  revisarMismo();
+}
+document.querySelectorAll('input[name=distinto], input[name=mayor]').forEach(r => r.onchange = mostrarSolicitante);
 $('esBanco').onchange = e => $('banco').classList.toggle('oculto', !e.target.checked);
 document.querySelectorAll('input[name=tipoCuenta]').forEach(r => r.onchange = () => {
   const clabe = document.querySelector('input[name=tipoCuenta]:checked').value === 'clabe';
@@ -327,24 +348,18 @@ function actualizarSuma() {
   $('suma').textContent = `Suma de porcentajes: ${total}%` + (total === 100 ? ' ✓' : ' (debe dar 100%)');
   $('suma').style.color = total === 100 ? 'var(--hint)' : 'var(--err)';
 }
-// "Mismo contratante" solo si el asegurado es OTRA persona (solicitante con teléfono/correo, o menor):
-// nadie es contratante, asegurado y beneficiario de su misma póliza (pedido de Juan, 2026-12-07).
-const solicitanteDistinto = () => !!(val('sTel') || val('sCorreo') || $('esMenor').checked);
+// "Mismo contratante" solo si el asegurado es OTRA persona: nadie es contratante, asegurado y beneficiario
+// de su misma póliza (Juan, 2026-12-07). Si son la misma persona, la opción ni aparece (2026-12-17).
 function revisarMismo() {
   const permitido = solicitanteDistinto();
   document.querySelectorAll('#beneficiarios .benef').forEach(b => {
     const chk = b.querySelector('.bmc');
     if (!permitido) chk.checked = false;
-    chk.disabled = !permitido;
-    b.querySelector('.mismo').classList.toggle('apagado', !permitido);
-    b.querySelector('.nota-mismo').textContent = !permitido
-      ? 'Se habilita cuando llenas los datos del Solicitante (o es menor de edad).'
-      : chk.checked ? 'Nombre y fecha de nacimiento se toman de la INE del contratante.' : '';
+    b.querySelector('.mismo').classList.toggle('oculto', !permitido);
+    b.querySelector('.nota-mismo').textContent = chk.checked ? 'Nombre y fecha de nacimiento se toman de la INE del contratante.' : '';
     b.querySelector('.datos-benef').classList.toggle('oculto', chk.checked);
   });
 }
-['sTel', 'sCorreo'].forEach(id => $(id).addEventListener('input', revisarMismo));
-$('esMenor').addEventListener('change', revisarMismo);
 function agregarBenef() {
   const nodo = $('tplBenef').content.firstElementChild.cloneNode(true);
   nodo.querySelector('.bpar').innerHTML = '<option value="">— Elige —</option>' + PARENTESCOS.map(p => `<option>${p}</option>`).join('');
@@ -399,16 +414,20 @@ function validar() {
   if (val('exc') === '' || isNaN(parseFloat(val('exc')))) marcar('exc', 'Pon la prima excedente (0 si no tiene).');
   if (soloDig(val('cTel')).length !== 10) marcar('cTel', 'El teléfono debe tener 10 dígitos.');
   if (val('cOcup') && !OCUPACIONES.includes(val('cOcup'))) marcar('cOcup', 'Elige la ocupación de la lista.');
-  if (val('sOcup') && !OCUPACIONES.includes(val('sOcup'))) marcar('sOcup', 'Elige la ocupación de la lista.');
   if (!RE_CORREO.test(val('cCorreo'))) marcar('cCorreo', 'Correo no válido.');
 
-  const solicitanteDistinto = val('sTel') || val('sCorreo');
-  if (solicitanteDistinto) {
+  if (!radio('distinto')) marcar('distinto', 'Indica si el solicitante es distinto al contratante.');
+  else if (solicitanteDistinto() && !radio('mayor')) marcar('mayor', 'Indica si el solicitante es mayor de edad.');
+  // Adulto: teléfono y correo obligatorios. Menor: opcionales, como antes, pero completos si se escriben.
+  if (esMayor() || (esMenor() && (val('sTel') || val('sCorreo')))) {
     if (soloDig(val('sTel')).length !== 10) marcar('sTel', 'El teléfono debe tener 10 dígitos.');
     if (!RE_CORREO.test(val('sCorreo'))) marcar('sCorreo', 'Correo no válido.');
+  }
+  if (esMayor() || esMenor()) {
+    if (val('sOcup') && !OCUPACIONES.includes(val('sOcup'))) marcar('sOcup', 'Elige la ocupación de la lista.');
     if (val('sRfc') && !RE_RFC.test(val('sRfc').toUpperCase())) marcar('sRfc', 'El RFC debe tener 13 caracteres (con homoclave).');
   }
-  if ($('esMenor').checked) {
+  if (esMenor()) {
     if (!val('mNombres')) marcar('mNombres', 'Falta el nombre.');
     if (!val('mAp1')) marcar('mAp1', 'Falta el primer apellido.');
     if (!val('mFnac')) marcar('mFnac', 'Falta la fecha de nacimiento.');
@@ -463,7 +482,8 @@ function armar() {
     fuma: document.querySelector('input[name=fuma]:checked').value,
     exc: val('exc'), excPer: val('excPer'),
     c: { tel: soloDig(val('cTel')), correo: val('cCorreo'), ocup: val('cOcup') },
-    s: { tel: soloDig(val('sTel')), correo: val('sCorreo'), rfc: val('sRfc').toUpperCase(), ocup: val('sOcup') },
+    s: solicitanteDistinto() ? { tel: soloDig(val('sTel')), correo: val('sCorreo'), rfc: val('sRfc').toUpperCase(), ocup: val('sOcup') }
+      : { tel: '', correo: '', rfc: '', ocup: '' },
     ben: [...document.querySelectorAll('#beneficiarios .benef')].map(b => {
       const q = c => b.querySelector(c).value.trim();
       if (b.querySelector('.bmc').checked) return { mc: true, p: q('.bpar'), pct: q('.bp') };
@@ -471,7 +491,7 @@ function armar() {
                f: fecha(q('.bf')), p: q('.bpar'), pct: q('.bp') };
     }),
   };
-  if ($('esMenor').checked) d.menor = {
+  if (esMenor()) d.menor = {
     n: val('mNombres').toUpperCase(), a1: val('mAp1').toUpperCase(), a2: val('mAp2').toUpperCase(),
     f: fecha(val('mFnac')), edo: val('mEdo'), tid: val('mTid'), nid: val('mNid') };
   if ($('esBanco').checked) {
