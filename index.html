@@ -418,12 +418,10 @@ function validar() {
 
   if (!radio('distinto')) marcar('distinto', 'Indica si el solicitante es distinto al contratante.');
   else if (solicitanteDistinto() && !radio('mayor')) marcar('mayor', 'Indica si el solicitante es mayor de edad.');
-  // Adulto: teléfono y correo obligatorios. Menor: opcionales, como antes, pero completos si se escriben.
-  if (esMayor() || (esMenor() && (val('sTel') || val('sCorreo')))) {
+  // Teléfono y correo obligatorios siempre que sea otra persona, también si es menor (Juan, 2026-12-17).
+  if (esMayor() || esMenor()) {
     if (soloDig(val('sTel')).length !== 10) marcar('sTel', 'El teléfono debe tener 10 dígitos.');
     if (!RE_CORREO.test(val('sCorreo'))) marcar('sCorreo', 'Correo no válido.');
-  }
-  if (esMayor() || esMenor()) {
     if (val('sOcup') && !OCUPACIONES.includes(val('sOcup'))) marcar('sOcup', 'Elige la ocupación de la lista.');
     if (val('sRfc') && !RE_RFC.test(val('sRfc').toUpperCase())) marcar('sRfc', 'El RFC debe tener 13 caracteres (con homoclave).');
   }
